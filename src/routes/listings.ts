@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { ObjectId } from "mongodb";
 import type { Filter } from "mongodb";
-import { listingsCollection, usersCollection } from "../db";
+import { listingsCollection, offersCollection, usersCollection } from "../db";
 import type { Listing } from "../types";
 
 const router = Router();
@@ -78,6 +78,30 @@ function isNonEmptyString(value: unknown): value is string {
 function isValidPrice(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
 }
+
+// ---------- GET /api/listings/:id/offers (ofertas de un anuncio) ----------
+router.get("/:id/offers", async (req, res) => {
+  if (!ObjectId.isValid(req.params.id)) {
+    res.status(400).json({ error: "El id no tiene un formato válido" });
+    return;
+  }
+
+  const listingId = new ObjectId(req.params.id);
+
+  // Primero comprobamos que el anuncio existe: si no, 404 (el id viene en la ruta).
+  // Sin esto, un anuncio inexistente y uno sin ofertas responderían igual: [].
+  // Usamos findOne (no findOneAndUpdate) para no sumar una visita.
+  const listing = await listingsCollection().findOne({ _id: listingId }, { projection: { _id: 1 } });
+  if (!listing) {
+    res.status(404).json({ error: "No existe ningún anuncio con ese id" });
+    return;
+  }
+
+  // Las ofertas guardan el id del anuncio en listing.id
+  const offers = await offersCollection().find({ "listing.id": listingId }).sort({ createdAt: -1 }).toArray();
+
+  res.json(offers);
+});
 
 // ---------- POST /api/listings (publicar un anuncio) ----------
 router.post("/", async (req, res) => {
