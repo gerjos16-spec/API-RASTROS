@@ -1,0 +1,19 @@
+# Configuración de Render (Blueprint): crea el servicio con estos valores.
+# MONGODB_URI no está aquí: Render la pide al crear el servicio (es secreta).
+services:
+  - type: web
+    name: api-rastro-gerson
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        value: rastro
+      - key: CORS_ORIGIN
+        value: https://rastro-gerson.netlify.app
